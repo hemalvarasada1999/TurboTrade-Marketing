@@ -1,73 +1,109 @@
-# Welcome to your Lovable project
+# TurboTrade Marketing (`TurboTrade-Marketing`)
 
-## Project info
+The public marketing site at `turbotrade.ai`: the home page, the broker partner
+programme, contact, the legal and SEBI disclosure pages. The authenticated app is a
+separate repo (`turbotrade-ui`, `app.turbotrade.ai`).
 
-**URL**: https://lovable.dev/projects/d22c1b63-b769-48a4-b4db-59bb87d4e314
+Vite 6, React 18, TypeScript, React Router 6, plain CSS with Tailwind 4 utilities,
+Vitest. Node 22 (`.nvmrc`) and the pnpm version in `package.json` `packageManager`
+(run `corepack enable`). Deployed on Vercel (`vercel.json`).
 
-## How can I edit this code?
+## Local development
 
-There are several ways of editing your application.
-
-**Use Lovable**
-
-Simply visit the [Lovable Project](https://lovable.dev/projects/d22c1b63-b769-48a4-b4db-59bb87d4e314) and start prompting.
-
-Changes made via Lovable will be committed automatically to this repo.
-
-**Use your preferred IDE**
-
-If you want to work locally using your own IDE, you can clone this repo and push changes. Pushed changes will also be reflected in Lovable.
-
-The only requirement is having Node.js & npm installed - [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating)
-
-Follow these steps:
-
-```sh
-# Step 1: Clone the repository using the project's Git URL.
-git clone <YOUR_GIT_URL>
-
-# Step 2: Navigate to the project directory.
-cd <YOUR_PROJECT_NAME>
-
-# Step 3: Install the necessary dependencies.
-npm i
-
-# Step 4: Start the development server with auto-reloading and an instant preview.
-npm run dev
+```bash
+corepack enable
+pnpm install --frozen-lockfile
+cp .env.example .env     # fill in; the build fails if a required value is missing
+pnpm dev                 # http://localhost:8080 (see vite.config.ts)
 ```
 
-**Edit a file directly in GitHub**
+| Command | What it does |
+| --- | --- |
+| `pnpm dev` | Dev server. Pages are rendered in the browser only; there is no prerender in dev. |
+| `pnpm lint` | ESLint. 2 expected warnings; see "Lint". |
+| `pnpm typecheck` | `tsc -p tsconfig.app.json --noEmit`. |
+| `pnpm build` | `vite build`, then an SSR build, then `scripts/prerender.mjs` writes static HTML. |
+| `pnpm test` | Vitest. Part of the suite reads the built `dist/`, so it skips on a fresh checkout and runs fully after `pnpm build`. |
 
-- Navigate to the desired file(s).
-- Click the "Edit" button (pencil icon) at the top right of the file view.
-- Make your changes and commit the changes.
+CI (`.github/workflows/ci.yml`) runs a frozen install, lint, typecheck, a production build
+with placeholder environment values, the full test suite, and a dependency audit.
+Making those checks required is a GitHub branch-protection setting.
 
-**Use GitHub Codespaces**
+## Environment
 
-- Navigate to the main page of your repository.
-- Click on the "Code" button (green button) near the top right.
-- Select the "Codespaces" tab.
-- Click on "New codespace" to launch a new Codespace environment.
-- Edit files directly within the Codespace and commit and push your changes once you're done.
+All configuration is `VITE_*` variables (`.env.example` lists them). They are inlined into
+the public bundle, so they are public by design: company and SEBI registration details,
+contact channels, social profile URLs, analytics keys. Never put a secret in one.
+`vite.config.ts` fails the build if a required company, contact or social value is missing.
 
-## What technologies are used for this project?
+- `VITE_APP_URL`: the app's origin, `https://app.turbotrade.ai` in production. Every
+  "Log in" and "Sign up" link is built from it, and the prerender writes it into the
+  structured data and `llms.txt`. **A production build refuses to run if it is not an
+  https URL.**
+- `APP_ENVIRONMENT` (or Vercel's `VERCEL_ENV`): only `production` is indexable.
+- PostHog and Meta Pixel variables are optional and off by default; see `.env.example`.
 
-This project is built with:
+## Project structure
 
-- Vite
-- TypeScript
-- React
-- shadcn-ui
-- Tailwind CSS
+```
+src/pages/        Index (home), BrokerPartnerProgram, LegalDoc, Upcoming, NotFound.
+src/components/   Header, Footer, Contact, sections/ (home page), partner/, site/, ui/.
+src/content/      faq.ts, legal/ (the policy text), publicContent.ts (see below).
+src/lib/          brand, company, social, routeMeta, structuredData, llms, siteEnvironment,
+                  analytics, attribution, posthog ...
+src/styles/       tokens.css, site.css, landing.css, partner.css, legal.css.
+scripts/          prerender.mjs, check-posthog-release.mjs.
+public/           robots.txt, sitemap.xml, icons, images.
+docs/analytics/   PostHog design notes and reports.
+```
 
-## How can I deploy this project?
+## Prerendering
 
-Simply open [Lovable](https://lovable.dev/projects/d22c1b63-b769-48a4-b4db-59bb87d4e314) and click on Share -> Publish.
+The site is a client-rendered SPA, but `pnpm build` ends with `scripts/prerender.mjs`,
+which renders every route in `src/lib/routeMeta.ts` (plus the 404) to static HTML so
+crawlers that do not run JavaScript see real content. For each page it writes the title,
+description, canonical, Open Graph and Twitter tags, the JSON-LD block and a
+`modulepreload` for that route's chunk, then the browser hydrates (`src/main.tsx`).
+Routes that the home page does not need (legal copy, partner page, upcoming) are lazy
+chunks. To add a page: add the route in `App.tsx`, an entry in `routeMeta.ts` and a line
+in `public/sitemap.xml`; the tests in `src/lib/prerender.test.ts` check that the sitemap,
+the canonical and the llms files agree.
 
-## Can I connect a custom domain to my Lovable project?
+## Metadata, structured data and crawler files
 
-Yes, you can!
+- **Metadata**: from `routeMeta.ts`. Titles and descriptions must be unique per page.
+- **Structured data**: `src/lib/structuredData.ts` is the only definition. Every page
+  gets Organization and WebSite; the home page adds SoftwareApplication and a FAQPage
+  built from `src/content/faq.ts`, the same list the page renders. The `@id`s are shared
+  with the app (`turbotrade-ui/lib/seoSchema.ts`): change one side and you change the
+  other. Only facts already public on the site go in; no registration numbers, prices,
+  ratings, reviews or customer counts.
+- **robots.txt and sitemap.xml** are static files in `public/`. A non-production build
+  replaces them with "block everything" and an empty sitemap, and adds a noindex meta tag.
+- **llms.txt and llms-full.txt** are generated by the prerender from `src/lib/llms.ts`
+  (routes, legal list, FAQ), so they cannot name a missing page. This site is the primary
+  knowledge index; the app's `/llms.txt` points here. A non-production build writes a
+  notice with no links.
 
-To connect a domain, navigate to Project > Settings > Domains and click Connect Domain.
+## Public learning content
 
-Read more here: [Setting up a custom domain](https://docs.lovable.dev/features/custom-domain#custom-domain)
+`src/content/publicContent.ts` is an explicit, currently empty allowlist. Nothing from the
+app's Help Center is public: approval there is not approval here. An entry needs an
+approver and a date, and routes, sitemap, JSON-LD and llms files must be generated from
+this list. Do not copy articles into this repo.
+
+## Analytics and attribution
+
+`src/lib/attribution.ts` records first and last touch (UTM tags, click ids as hints,
+referrer host; AI assistants such as ChatGPT or Perplexity are reported as medium
+`ai_assistant`) into the `tt_attr` cookie, only after analytics consent, and only
+allowlisted tokens. The app reads that cookie; it never writes it. PostHog and the Meta
+Pixel load only on approved hosts and after consent (`posthog.ts`, `metaPixel.ts`).
+
+## Lint
+
+`pnpm lint` reports 0 errors and 2 warnings, both `react-refresh/only-export-components`
+in the shadcn-generated `components/ui/button.tsx` and `sonner.tsx`, which export a
+helper (`buttonVariants`, `toast`) beside the component. That is the upstream shadcn
+layout; the effect is a full reload instead of hot reload when those two files change in
+dev. Leave them.

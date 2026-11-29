@@ -17,7 +17,7 @@ const REQUIRED_ENV = [
   "VITE_CONTACT_PHONE",
   "VITE_PARTNER_PHONE",
   "VITE_UPI_HANDLE",
-  /* Social profiles and the WhatsApp button (src/lib/social.tsx). */
+  /* Social profiles and the WhatsApp button (src/lib/social.ts). */
   "VITE_SOCIAL_X_URL",
   "VITE_SOCIAL_X_HANDLE",
   "VITE_SOCIAL_INSTAGRAM_URL",

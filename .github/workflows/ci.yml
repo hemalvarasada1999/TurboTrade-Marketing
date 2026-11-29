@@ -1,0 +1,92 @@
+name: CI
+
+# Lint, type check, tests, a production build and the prerender/SEO regression
+# tests that read the built pages (src/lib/prerender.test.ts runs against dist/,
+# so the test step comes after the build), plus a dependency audit.
+#
+# Make it required in GitHub: Settings > Branches > branch protection > require
+# the "verify" status check. This file cannot do that by itself.
+
+on:
+  pull_request:
+  push:
+    branches: [main, dev]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # The build refuses to run without the company, contact and social values
+    # (vite.config.ts). They are public on the live site, not secrets, and the
+    # real ones live in the host's environment settings. CI uses obvious
+    # placeholders so no real value is needed here; nothing deploys from CI.
+    env:
+      APP_ENVIRONMENT: production
+      VITE_APP_URL: https://app.turbotrade.ai
+      VITE_COMPANY_CIN: CI-PLACEHOLDER
+      VITE_SEBI_RA_NUMBER: CI-PLACEHOLDER
+      VITE_BSE_ENLISTMENT_NUMBER: CI-PLACEHOLDER
+      VITE_CONTACT_EMAIL: ci@example.test
+      VITE_LEGAL_EMAIL: ci@example.test
+      VITE_PARTNER_EMAIL: ci@example.test
+      VITE_CONTACT_PHONE: "+910000000000"
+      VITE_PARTNER_PHONE: "+910000000000"
+      VITE_UPI_HANDLE: ci@example
+      VITE_SOCIAL_X_URL: https://x.com/example
+      VITE_SOCIAL_X_HANDLE: "@example"
+      VITE_SOCIAL_INSTAGRAM_URL: https://www.instagram.com/example
+      VITE_SOCIAL_FACEBOOK_URL: https://www.facebook.com/example
+      VITE_SOCIAL_LINKEDIN_URL: https://www.linkedin.com/company/example
+      VITE_SOCIAL_TELEGRAM_URL: https://t.me/example
+      VITE_SOCIAL_WHATSAPP_CHANNEL_URL: https://whatsapp.com/channel/example
+      VITE_WHATSAPP_NUMBER: "910000000000"
+    steps:
+      - uses: actions/checkout@v4
+
+      # Reads the pnpm version from package.json "packageManager".
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - run: pnpm run lint
+      - run: pnpm run typecheck
+
+      # Production build: vite build, the SSR build, then the prerender, which
+      # fails on a template without its placeholders or an https-less VITE_APP_URL.
+      - run: pnpm run build
+
+      # Unit tests, then the checks that read dist/: unique titles, canonicals,
+      # JSON-LD, sitemap and llms.txt consistency, internal links.
+      - run: pnpm run test
+
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # Blocks on high and critical advisories. The two moderate react-router
+      # advisories (SEC-F1 in the audit report) need the React Router 7 migration
+      # and are shown, not blocking, in the full report below.
+      - name: Dependency audit (production, high and above)
+        run: pnpm audit --prod --audit-level=high
+      - name: Dependency audit (production, full report, not blocking)
+        run: pnpm audit --prod
+        continue-on-error: true
