@@ -1,4 +1,4 @@
-import { Link, NavLink } from "react-router-dom";
+import { Link, NavLink } from "react-router";
 import { Mail } from "lucide-react";
 import { useBrandLogo } from "@/hooks/use-brand-logo";
 import { LEGAL_NAV } from "@/content/legal/meta";

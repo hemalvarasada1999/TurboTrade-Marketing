@@ -2,7 +2,7 @@
 /* eslint-disable react-refresh/only-export-components */
 import { PassThrough } from "node:stream";
 import { renderToPipeableStream } from "react-dom/server";
-import { StaticRouter } from "react-router-dom/server";
+import { StaticRouter } from "react-router";
 import App from "./App";
 
 /* Server render of one route, for scripts/prerender.mjs. Resolves once every

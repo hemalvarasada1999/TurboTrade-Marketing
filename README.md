@@ -4,7 +4,7 @@ The public marketing site at `turbotrade.ai`: the home page, the broker partner
 programme, contact, the legal and SEBI disclosure pages. The authenticated app is a
 separate repo (`turbotrade-ui`, `app.turbotrade.ai`).
 
-Vite 6, React 18, TypeScript, React Router 6, plain CSS with Tailwind 4 utilities,
+Vite 6, React 18, TypeScript, React Router 7 (library mode, imports from `react-router`), plain CSS with Tailwind 4 utilities,
 Vitest. Node 22 (`.nvmrc`) and the pnpm version in `package.json` `packageManager`
 (run `corepack enable`). Deployed on Vercel (`vercel.json`).
 
@@ -99,6 +99,24 @@ referrer host; AI assistants such as ChatGPT or Perplexity are reported as mediu
 `ai_assistant`) into the `tt_attr` cookie, only after analytics consent, and only
 allowlisted tokens. The app reads that cookie; it never writes it. PostHog and the Meta
 Pixel load only on approved hosts and after consent (`posthog.ts`, `metaPixel.ts`).
+
+## Content Security Policy (report-only)
+
+`vercel.json` sends `Content-Security-Policy-Report-Only`. The page is static, so a
+per-request nonce is not possible; the policy uses SHA-256 hashes of the inline
+scripts and styles in the final generated HTML. Violations are only logged in the
+browser console (no third-party reporting service). It must not be switched to
+enforcing until the violations have been reviewed on a deployed preview.
+
+- `scripts/csp.mjs` builds the policy from `dist/`; `pnpm build` warns, and
+  `src/lib/csp.test.ts` fails, if the header in `vercel.json` has drifted.
+  After changing any inline script or style, run `pnpm build && pnpm csp:policy`
+  and paste the result into `vercel.json`.
+- Known exceptions: `'unsafe-hashes'` for the font `onload` handler,
+  `style-src-attr 'unsafe-inline'` for React `style` attributes, and the
+  `*.posthog.com` wildcard. If PostHog is proxied through a first-party host, change
+  `connect-src` and `script-src` to that host.
+- `script-src` has no `unsafe-inline` and no `unsafe-eval`.
 
 ## Lint
 

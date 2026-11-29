@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 
 /* ══════════════ BROKER PARTNER BAND ══════════════
    The one block on the landing page addressed to somebody other than a retail

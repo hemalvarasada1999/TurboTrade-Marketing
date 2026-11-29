@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import { Sparkles, ArrowLeft, Cpu, ShieldAlert, TrendingUp } from "lucide-react";
 import Footer from "@/components/Footer";
 import Header from "@/components/Header";

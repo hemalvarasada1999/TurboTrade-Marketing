@@ -82,11 +82,10 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      # Blocks on high and critical advisories. The two moderate react-router
-      # advisories (SEC-F1 in the audit report) need the React Router 7 migration
-      # and are shown, not blocking, in the full report below.
-      - name: Dependency audit (production, high and above)
-        run: pnpm audit --prod --audit-level=high
-      - name: Dependency audit (production, full report, not blocking)
+      # React Router 7 (SEC-F1) cleared the last advisories: the production audit is
+      # now clean, so any advisory at any severity blocks.
+      - name: Dependency audit (production, any severity)
         run: pnpm audit --prod
+      - name: Dependency audit (full tree, not blocking)
+        run: pnpm audit
         continue-on-error: true

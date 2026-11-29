@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router";
 import { AccessibilityToolbar } from "@/components/site/AccessibilityToolbar";
 import { Accessibility } from "lucide-react";
 import { APP_LOGIN_URL, APP_SIGNUP_URL, LOGO_MARK } from "@/lib/brand";

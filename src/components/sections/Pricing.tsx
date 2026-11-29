@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import { APP_LOGIN_URL, APP_PLANS_URL } from "@/lib/brand";
 
 /* ══════════════ PRICING ══════════════

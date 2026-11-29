@@ -15,6 +15,7 @@
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
+import { buildPolicy, configuredPolicy, distHashes, runtimeStyleHashes } from "./csp.mjs";
 
 const root = resolve(import.meta.dirname, "..");
 const dist = join(root, "dist");
@@ -123,4 +124,11 @@ if (!INDEXABLE) {
   write("robots.txt", BLOCK_ALL_ROBOTS_TXT);
   write("sitemap.xml", EMPTY_SITEMAP_XML);
   console.log("[prerender] non-production: robots.txt blocks all, sitemap.xml emptied");
+}
+
+// The report-only CSP in vercel.json carries hashes of the pages just written.
+// A mismatch cannot break the site (the policy only reports), so it is a loud
+// warning here and a failing test in CI (src/lib/csp.test.ts).
+if (configuredPolicy() !== buildPolicy(distHashes(dist), runtimeStyleHashes(dist))) {
+  console.warn("[prerender] WARNING: vercel.json's Content-Security-Policy-Report-Only is out of date; run `pnpm csp:policy` and update it");
 }
