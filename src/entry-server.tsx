@@ -36,3 +36,6 @@ export {
   isIndexableEnvironment,
   resolveSiteEnvironment,
 } from "./lib/siteEnvironment";
+export { structuredDataScript } from "./lib/structuredData";
+export { buildLlmsTxt, buildLlmsFullTxt, NON_PRODUCTION_LLMS_TXT } from "./lib/llms";
+export { APP_ORIGIN } from "./lib/brand";

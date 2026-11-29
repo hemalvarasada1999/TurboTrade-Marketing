@@ -70,4 +70,49 @@ describe.skipIf(!built)("prerendered pages", () => {
   it("does not ship the build manifest", () => {
     expect(existsSync(join(dist, ".vite"))).toBe(false);
   });
+
+  it("ships one valid JSON-LD block per page, with the FAQPage only where the FAQ is visible", () => {
+    for (const { path } of pages) {
+      const html = readFileSync(join(dist, file(path)), "utf8");
+      const blocks = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)];
+      expect(blocks.length, path).toBe(1);
+      const data = JSON.parse(blocks[0][1]);
+      const types = data["@graph"].map((n: { "@type": string }) => n["@type"]);
+      expect(types.includes("FAQPage"), path).toBe(path === "/");
+      if (path === "/") {
+        for (const n of data["@graph"].find((g: { "@type": string }) => g["@type"] === "FAQPage").mainEntity) {
+          expect(html, n.name).toContain(n.name);
+        }
+      }
+    }
+    expect(readFileSync(join(dist, "index.html"), "utf8")).not.toContain("<!--structured-data-->");
+  });
+
+  it("keeps sitemap.xml, llms.txt and the internal links on pages that exist", () => {
+    const sitemap = readFileSync(join(dist, "sitemap.xml"), "utf8");
+    const llms = readFileSync(join(dist, "llms.txt"), "utf8");
+    expect(existsSync(join(dist, "llms-full.txt"))).toBe(true);
+    const mapped = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
+    const known = new Set(ROUTE_META.map((p) => (p.path === "/" ? `${ORIGIN}/` : `${ORIGIN}${p.path}`)));
+    if (mapped.length) expect(new Set(mapped)).toEqual(known);
+    for (const m of llms.matchAll(/\]\((https:\/\/turbotrade\.ai[^)]*)\)/g)) {
+      if (m[1].endsWith("llms-full.txt")) continue;
+      expect(known.has(m[1]), m[1]).toBe(true);
+    }
+    for (const { path } of pages) {
+      const html = readFileSync(join(dist, file(path)), "utf8");
+      for (const m of html.matchAll(/<a [^>]*href="(\/[^"#?]*)"/g)) {
+        const target = m[1] === "/" ? `${ORIGIN}/` : `${ORIGIN}${m[1]}`;
+        expect(known.has(target) || m[1].includes("."), `${path} -> ${m[1]}`).toBe(true);
+      }
+    }
+  });
+
+  it("links the public Marketplace with a plain, crawlable anchor from every page that has the footer", () => {
+    for (const { path } of pages) {
+      const html = readFileSync(join(dist, file(path)), "utf8");
+      if (!html.includes("Investor help")) continue; // the partner page has its own, broker-facing footer
+      expect(html, path).toMatch(/<a [^>]*href="https:\/\/[^"]+\/marketplace"/);
+    }
+  });
 });

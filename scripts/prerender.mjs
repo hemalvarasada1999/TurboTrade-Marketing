@@ -28,6 +28,11 @@ const {
   NOINDEX_META,
   isIndexableEnvironment,
   resolveSiteEnvironment,
+  structuredDataScript,
+  buildLlmsTxt,
+  buildLlmsFullTxt,
+  NON_PRODUCTION_LLMS_TXT,
+  APP_ORIGIN,
 } = await import(
   pathToFileURL(join(root, "dist-ssr", "entry-server.js")).href
 );
@@ -43,6 +48,11 @@ const ORIGIN = "https://turbotrade.ai";
    them apart): see src/lib/siteEnvironment.ts. They must never be indexed. */
 const INDEXABLE = isIndexableEnvironment(process.env);
 console.log(`[prerender] environment: ${resolveSiteEnvironment(process.env)} (${INDEXABLE ? "indexable" : "noindex"})`);
+if (INDEXABLE && !/^https:\/\//.test(APP_ORIGIN)) {
+  // The structured data and llms.txt name the app's origin: a production build made
+  // with a local VITE_APP_URL must not publish "localhost" to search engines.
+  throw new Error(`prerender: production build, but VITE_APP_URL resolves to ${APP_ORIGIN}`);
+}
 const esc = (s) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 
 function swap(html, pattern, replacement, what) {
@@ -60,6 +70,7 @@ function page(meta, body) {
     `<meta name="description" content="${esc(meta.description)}" />`,
     "meta description",
   );
+  html = swap(html, /<!--structured-data-->/, structuredDataScript(meta.path), "structured-data placeholder");
   html = swap(html, /<link rel="canonical" href="[^"]*" \/>/, `<link rel="canonical" href="${url}" />`, "canonical");
   // Whole-tag replacements: `swap` inserts its replacement literally, so capture
   // groups ($1) cannot be used here.
@@ -99,6 +110,12 @@ for (const meta of ROUTE_META) {
 }
 write("404.html", page(NOT_FOUND_META, await render("/__not-found__")));
 console.log("[prerender] 404.html");
+
+// llms.txt / llms-full.txt come from the same route, legal and FAQ lists as the
+// pages (src/lib/llms.ts), so they cannot name a page that does not exist.
+write("llms.txt", INDEXABLE ? buildLlmsTxt() : NON_PRODUCTION_LLMS_TXT);
+write("llms-full.txt", INDEXABLE ? buildLlmsFullTxt() : NON_PRODUCTION_LLMS_TXT);
+console.log("[prerender] llms.txt, llms-full.txt");
 
 if (!INDEXABLE) {
   // A courtesy to well-behaved crawlers and a sitemap that names no page; the

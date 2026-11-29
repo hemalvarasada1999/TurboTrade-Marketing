@@ -2,6 +2,7 @@ import { Link, NavLink } from "react-router-dom";
 import { Mail } from "lucide-react";
 import { useBrandLogo } from "@/hooks/use-brand-logo";
 import { LEGAL_NAV } from "@/content/legal/meta";
+import { APP_ORIGIN } from "@/lib/brand";
 import { COMPANY } from "@/lib/company";
 import { SOCIAL_LINKS } from "@/lib/social";
 import AnalyticsPreferencesLink from "@/components/AnalyticsPreferencesLink";
@@ -87,6 +88,13 @@ const Footer = () => {
           <div>
             <h2>Company</h2>
             <ul>
+              {/* A plain link to the public strategy catalogue. The hero's "See strategies"
+                  button goes through /auth/continue, a redirect a crawler does not follow. */}
+              <li>
+                <a href={`${APP_ORIGIN}/marketplace`} target="_blank" rel="noopener noreferrer">
+                  Strategy marketplace
+                </a>
+              </li>
               <li>
                 <Link to="/contact">Contact us</Link>
               </li>
