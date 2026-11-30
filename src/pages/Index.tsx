@@ -11,6 +11,7 @@ import Pricing from "@/components/sections/Pricing";
 import PartnerBand from "@/components/sections/PartnerBand";
 import Faq from "@/components/sections/Faq";
 import GetStarted from "@/components/sections/GetStarted";
+import { smoothScrollToSection } from "@/lib/scroll";
 
 /* Section order is the argument, not a layout choice:
      hero         the claim, the app screens, the three steps
@@ -51,7 +52,7 @@ const Index = () => {
     /* One frame, so the sections below the fold have laid out and the target has
        a real offset to scroll to. */
     const id = requestAnimationFrame(() => {
-      document.getElementById(scrollTo)?.scrollIntoView({ block: "start" });
+      if (!smoothScrollToSection(scrollTo)) document.getElementById(scrollTo)?.scrollIntoView({ block: "start" });
     });
     return () => cancelAnimationFrame(id);
   }, [scrollTo]);

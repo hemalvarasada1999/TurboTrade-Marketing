@@ -6,6 +6,7 @@ import {
   type AnalyticsConsent as ConsentState,
 } from "@/lib/analyticsConsent";
 import { isPosthogConfigured } from "@/lib/posthog";
+import { useMounted } from "@/hooks/useMounted";
 import { CONSENT_COPY } from "@/lib/consentCopy";
 import "@/styles/consent.css";
 
@@ -22,12 +23,17 @@ type Panel = "closed" | "prompt" | "manage";
    - Independent of the Meta Pixel preference. */
 const AnalyticsConsent = () => {
   const configured = isPosthogConfigured();
-  const [panel, setPanel] = useState<Panel>(() =>
-    configured && getAnalyticsConsent() === "unset" ? "prompt" : "closed",
-  );
+  const mounted = useMounted();
+  const [panel, setPanel] = useState<Panel>("closed");
   const [announce, setAnnounce] = useState("");
   const heading = useRef<HTMLHeadingElement>(null);
   const opener = useRef<HTMLElement | null>(null);
+
+  /* The prerendered HTML has no card (there is no window to read the host or the
+     cookie from), so the first visit prompt opens after hydration, not during it. */
+  useEffect(() => {
+    if (configured && getAnalyticsConsent() === "unset") setPanel("prompt");
+  }, [configured]);
 
   useEffect(() => {
     if (!configured) return;
@@ -62,7 +68,7 @@ const AnalyticsConsent = () => {
     return () => document.removeEventListener("keydown", onKey);
   }, [panel, close]);
 
-  if (!configured) return null;
+  if (!configured || !mounted) return null;
 
   const state: ConsentState = getAnalyticsConsent();
   const gpc = typeof navigator !== "undefined" && navigator.globalPrivacyControl === true;

@@ -1,64 +1,52 @@
 /* ══════════════ STRATEGY LIST ══════════════
-   The public strategy table on the home page reads the app's strategy
-   description endpoint. It needs no login; the marketing site can only show a
+   The public strategy table on the home page shows the same listing as the
+   app's signed-out Marketplace (app.turbotrade.ai/marketplace): the open
+   `fe/v2` Explore API, no login, no cookies. The marketing site can only show a
    strategy, never switch one on — every row hands off to the app instead.
 
-   What leaves this file is deliberately narrower than what the API sends.
-   The response carries the full record (rupee P&L, risk-reward, Sharpe, profit
-   factor, streaks…). None of that may be published on the marketing site, so
-   `toRow` copies across only the fields the table is cleared to show, and the
-   monthly P&L is turned into chart geometry here — no rupee figure ever reaches
-   the DOM. Return, drawdown and win rate are passed through for the fogged
-   cell; they are in the page source even though they are blurred on screen.
+   What leaves this file mirrors the Marketplace's public allowlist: name,
+   position type, index, required margin and the 12-month net return (rupees and
+   % of margin). The 12-month P&L curve is NOT read at all — the response's
+   `pnlCurve12m` is dropped on receipt, and the column draws a fixed, blurred
+   placeholder that is identical for every strategy, so nothing can be read off
+   it. Nothing else from the API (ratios, drawdowns, daily points) reaches the
+   DOM.
 
-   CORS: the API allows https://www.turbotrade.ai (where production is served —
-   the apex 308s there) and https://app.turbotrade.ai. It rejects localhost, so
-   the dev server goes through the /appapi proxy in vite.config.ts. */
+   CORS: the API allows https://www.turbotrade.ai and https://app.turbotrade.ai
+   and rejects localhost, so the dev server goes through the /appapi proxy in
+   vite.config.ts. */
 
 const API_ORIGIN = import.meta.env.DEV
   ? "/appapi"
   : (import.meta.env.VITE_API_URL || "https://appapi.turbotrade.ai").replace(/\/+$/, "");
 
+const LISTING_URL = "fe/v2/explore-strategies/listing/returns-matrix";
+
 /* ─── the wire format, only as much of it as we read ─── */
 
-type SearchCriteria = { filterKey: string; value: string; operation: "eq" };
-
-type StrategyDescriptionDTO = {
-  id: number;
-  updatedAt: string;
-  type: string;
-  asset: string;
-  style: string;
-  roi: number;
-  maxDd: number;
-  winRate: number;
-  timeFrame: string;
-  strategyInstrument: {
-    id: number;
-    minimumRequiredCapital: number;
-    strategy: { id: number; strategyId: string; name: string };
-    instrument: { id: number; name: string };
-    /* older responses carried the name here; it now lives in brandDetails */
-    brandName?: string | null;
-    brandDetails?: {
-      brandName: string;
-      /* e.g. "Hedge Option Selling", "Naked Option Selling", "Short Straddle" */
-      positionType: string;
-    } | null;
-  };
+type NetReturnDTO = {
+  netPnl?: number | null;
+  pctOfMargin?: number | null;
 };
 
-type StrategyPnlDTO = { value: number; dateTime: string; strategyDescriptionId: number };
+type MatrixRowDTO = {
+  strategyInstrumentId: number;
+  slug?: string;
+  name: string;
+  /* "Intraday" | "Positional" … */
+  strategyType?: string | null;
+  /* "NIFTY", "BANKNIFTY" … */
+  underlying?: string | null;
+  available?: boolean;
+  requiredMargin?: number | null;
+  marginPending?: boolean;
+  netReturns?: Record<string, NetReturnDTO | null> | null;
+};
 
-type DescriptionResponse = {
+type MatrixResponse = {
   success: boolean;
   message?: string;
-  data?: {
-    strategies?: Record<
-      string,
-      { strategyDescriptionDTO: StrategyDescriptionDTO; strategyPnlDTOs: StrategyPnlDTO[] }[]
-    >;
-  };
+  data?: { asOf?: string; strategies?: MatrixRowDTO[] } | null;
 };
 
 /* ─── what the table renders ─── */
@@ -68,201 +56,67 @@ export type StrategyRow = {
   name: string;
   /* the index it trades, e.g. NIFTY */
   index: string;
-  /* "Intraday" | "Positional" */
+  /* "Intraday" | "Positional"; empty when the app has not said */
   type: string;
-  /* "Option buying" | "Option selling" */
-  side: string;
-  /* null when the app has not said, or the brand is not in MOMENTUM below */
-  momentum: boolean | null;
-  hedged: boolean | null;
-  minCapital: number;
-  /* 12-month figures for the fogged cell, already rounded to one decimal */
-  roi: number;
-  maxDd: number;
-  winRate: number;
-  /* chart geometry — shapes only, no amounts */
-  equity: EquityShape;
-  bars: BarShape[];
-  updatedAt: string;
+  /* null while the margin is pending */
+  margin: number | null;
+  /* 12-month net return: rupees, and % of required margin (null while pending) */
+  pnl: number | null;
+  pct: number | null;
 };
 
-/* Optional narrowing, by the ids the app uses for each filter. The home page
-   sends none of these today: the table lists everything. */
-export type StrategyFilters = {
-  style?: number | string;
-  type?: number | string;
-  asset?: number | string;
-};
+export type StrategyList = { rows: StrategyRow[]; asOf: string | null };
 
-export async function fetchStrategies(
-  filters: StrategyFilters = {},
-  signal?: AbortSignal,
-): Promise<StrategyRow[]> {
-  /* The time frame is fixed: the table is always the 12-month record. */
-  const searchCriteriaList: SearchCriteria[] = [
-    { filterKey: "timeFrame", value: "12m", operation: "eq" },
-  ];
-  for (const key of ["style", "type", "asset"] as const) {
-    const v = filters[key];
-    if (v !== undefined && v !== "") {
-      searchCriteriaList.push({ filterKey: key, value: String(v), operation: "eq" });
-    }
-  }
-
-  const res = await fetch(`${API_ORIGIN}/fe/v1/strategy/description`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ searchCriteriaList }),
+export async function fetchStrategies(signal?: AbortSignal): Promise<StrategyList> {
+  const res = await fetch(`${API_ORIGIN}/${LISTING_URL}`, {
+    headers: { Accept: "application/json" },
     signal,
   });
   if (!res.ok) throw new Error(`Strategy list request failed (${res.status})`);
 
-  const json = (await res.json()) as DescriptionResponse;
+  const json = (await res.json()) as MatrixResponse;
   if (!json.success) throw new Error(json.message || "Strategy list request failed");
 
-  const rows = Object.values(json.data?.strategies ?? {})
-    .flat()
-    .map((e) => toRow(e.strategyDescriptionDTO, e.strategyPnlDTOs ?? []));
+  const rows = (json.data?.strategies ?? [])
+    .filter((s) => s.available !== false)
+    .map(toRow);
 
-  /* Lowest minimum capital first. Array.prototype.sort is stable, so rows that
-     tie keep the order the API sent them in. */
-  return rows.sort((a, b) => a.minCapital - b.minCapital);
+  /* Keep the API's order: the Marketplace's own default (best 12-month result first). */
+  return { rows, asOf: json.data?.asOf ?? null };
 }
 
-function toRow(d: StrategyDescriptionDTO, pnl: StrategyPnlDTO[]): StrategyRow {
-  const si = d.strategyInstrument;
-  const name = si.brandDetails?.brandName || si.brandName || si.strategy.name;
-  const months = [...pnl]
-    .sort((a, b) => a.dateTime.localeCompare(b.dateTime))
-    .map((p) => p.value);
+const num = (v: number | null | undefined) => (typeof v === "number" && Number.isFinite(v) ? v : null);
 
+function toRow(d: MatrixRowDTO): StrategyRow {
+  const twelve = d.netReturns?.["12M"] ?? d.netReturns?.["1Y"] ?? null;
   return {
-    id: d.id,
-    name,
-    index: d.strategyInstrument.instrument.name,
-    type: d.type,
-    side: sideOf(d.style, d.type),
-    momentum: MOMENTUM[name] ?? null,
-    hedged: hedgedOf(d.strategyInstrument.brandDetails?.positionType),
-    minCapital: d.strategyInstrument.minimumRequiredCapital,
-    roi: round1(d.roi),
-    maxDd: round1(d.maxDd),
-    winRate: round1(d.winRate),
-    equity: equityShape(months),
-    bars: barShapes(months),
-    updatedAt: d.updatedAt,
+    id: d.strategyInstrumentId,
+    name: d.name,
+    index: d.underlying ?? "",
+    type: d.strategyType ?? "",
+    margin: d.marginPending ? null : num(d.requiredMargin),
+    pnl: num(twelve?.netPnl),
+    pct: num(twelve?.pctOfMargin),
   };
-}
-
-/* "Positional Option Selling" → "Option selling". The type is already its own
-   tag, so it is dropped from the front of the style. */
-function sideOf(style: string, type: string): string {
-  const s = style.replace(new RegExp(`^${type}\\s+`, "i"), "").trim();
-  return s.charAt(0).toUpperCase() + s.slice(1).toLowerCase();
-}
-
-/* Whether a strategy trades on momentum. The API has no field for this, so it
-   is kept here by brand name; a brand the app adds before this map is updated
-   shows a dash rather than a guess. */
-const MOMENTUM: Record<string, boolean> = {
-  Venguard: true,
-  Vector: true,
-  Apex: true,
-  Gravity: false,
-  Horizon: false,
-  Nexus: false,
-  Cadence: false,
-  Inertia: false,
-};
-
-/* Only "Hedge Option Selling" pairs every sold leg with a bought one. Naked
-   selling, straddles, synthetics and plain buying all run without a hedge. */
-function hedgedOf(positionType?: string | null): boolean | null {
-  if (!positionType) return null;
-  return /\bhedge\b/i.test(positionType) && !/\bnaked\b/i.test(positionType);
-}
-
-const round1 = (n: number) => Math.round(n * 10) / 10;
-
-/* ─── chart geometry ───
-   Both charts draw into a 120×32 viewBox. Coordinates are rounded to one
-   decimal so the markup stays small. */
-
-const W = 120;
-const f1 = (n: number) => Number(n.toFixed(1));
-
-export type EquityShape = {
-  up: boolean;
-  /* y of the zero line */
-  zero: number;
-  points: string;
-  area: string;
-};
-
-/* Cumulative P&L from a zero start: one point for the start, then one per
-   month. Plotted as straight segments between the points the record actually
-   has — no smoothing, no interpolation. */
-function equityShape(months: number[]): EquityShape {
-  const cum = [0];
-  for (const v of months) cum.push(cum[cum.length - 1] + v);
-
-  const min = Math.min(...cum);
-  const max = Math.max(...cum);
-  const span = max - min || 1;
-  const top = 3;
-  const bottom = 29;
-  const y = (v: number) => f1(bottom - ((v - min) / span) * (bottom - top));
-  const step = cum.length > 1 ? W / (cum.length - 1) : 0;
-
-  const pts = cum.map((v, i) => `${f1(i * step)},${y(v)}`);
-  return {
-    up: cum[cum.length - 1] >= 0,
-    zero: y(0),
-    points: pts.join(" "),
-    area: `M0,32 L${pts.join(" L")} L${W},32 Z`,
-  };
-}
-
-export type BarShape = { x: number; y: number; w: number; h: number; kind: "p" | "n" | "z0" };
-
-/* One bar per month around a centre zero line, scaled to the strategy's own
-   largest month. A flat month still gets a sliver so the slot reads as "no
-   trades" rather than missing data. */
-function barShapes(months: number[]): BarShape[] {
-  if (!months.length) return [];
-  const mid = 16;
-  const maxH = 15;
-  const minH = 1.5;
-  const peak = Math.max(...months.map(Math.abs)) || 1;
-  const slot = W / months.length;
-  const w = f1(slot * 0.7);
-  const pad = (slot - w) / 2;
-
-  return months.map((v, i) => {
-    const x = f1(i * slot + pad);
-    if (v === 0) return { x, y: mid - minH, w, h: minH, kind: "z0" as const };
-    const h = f1(Math.max(minH, (Math.abs(v) / peak) * maxH));
-    return v > 0
-      ? { x, y: f1(mid - h), w, h, kind: "p" as const }
-      : { x, y: mid, w, h, kind: "n" as const };
-  });
 }
 
 /* ─── formatting ─── */
 
-/* ₹80K, ₹2L, ₹3.2L, ₹1.5Cr */
-export function formatCapital(n: number): string {
-  const trim = (v: number) => String(Number(v.toFixed(1)));
-  if (n >= 1e7) return `₹${trim(n / 1e7)}Cr`;
-  if (n >= 1e5) return `₹${trim(n / 1e5)}L`;
-  if (n >= 1e3) return `₹${trim(n / 1e3)}K`;
-  return `₹${n}`;
+/* ₹3,50,000 — whole rupees, Indian digit grouping. */
+export function formatRupees(n: number): string {
+  return `₹${Math.abs(Math.round(n)).toLocaleString("en-IN")}`;
 }
 
-/* A true minus sign, not a hyphen: the figures are set in tabular numerals and a
-   hyphen sits visibly shorter and lower. */
-export function formatPct(n: number, signed = false): string {
-  const body = `${Math.abs(n).toFixed(1)}%`;
+/* +₹44,742 · −₹1,200. A true minus sign, not a hyphen: the figures are set in
+   tabular numerals and a hyphen sits visibly shorter and lower. */
+export function formatSignedRupees(n: number): string {
+  const r = Math.round(n);
+  return `${r > 0 ? "+" : r < 0 ? "−" : ""}${formatRupees(r)}`;
+}
+
+/* +62.13% · −9.98% */
+export function formatPct(n: number): string {
+  const body = `${Math.abs(n).toFixed(2)}%`;
   if (n < 0) return `−${body}`;
-  return signed && n > 0 ? `+${body}` : body;
+  return n > 0 ? `+${body}` : body;
 }

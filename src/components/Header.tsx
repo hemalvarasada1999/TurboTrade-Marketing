@@ -4,6 +4,7 @@ import { AccessibilityToolbar } from "@/components/site/AccessibilityToolbar";
 import { Accessibility } from "lucide-react";
 import { APP_LOGIN_URL, APP_SIGNUP_URL, LOGO_MARK } from "@/lib/brand";
 import { useBrandLogo } from "@/hooks/use-brand-logo";
+import { smoothScrollToSection, smoothScrollToTop } from "@/lib/scroll";
 
 /* ══════════════ HEADER ══════════════
    The glass capsule. `header.nav` is a fixed positioning shell with no visual of
@@ -74,12 +75,23 @@ const Header = ({ variant = "site" }: Props) => {
     e.preventDefault();
     setMenuOpen(false);
     if (pathname === "/") {
-      document.getElementById(hash)?.scrollIntoView({ block: "start" });
+      if (!smoothScrollToSection(hash)) document.getElementById(hash)?.scrollIntoView({ block: "start" });
       /* Keep the URL honest so a copied link lands in the same place. */
       window.history.replaceState(null, "", `/#${hash}`);
       return;
     }
     navigate("/", { state: { scrollTo: hash } });
+  };
+
+  /* Already on the home page, the router has nothing to do, so the logo would
+     appear dead: glide to the top instead. From any other page it navigates as
+     usual (the route change lands at the top). */
+  const goHome = (e: React.MouseEvent) => {
+    if (pathname !== "/") return;
+    e.preventDefault();
+    setMenuOpen(false);
+    smoothScrollToTop();
+    window.history.replaceState(null, "", "/");
   };
 
   return (
@@ -93,7 +105,7 @@ const Header = ({ variant = "site" }: Props) => {
 
       <header className={`nav${scrolled ? " scrolled" : ""}`}>
         <div className="nav-in">
-          <Link className="nav-logo" to="/" aria-label="TurboTrade.ai home">
+          <Link className="nav-logo" to="/" aria-label="TurboTrade.ai home" onClick={goHome}>
             {/* Phones get the symbol alone; the breakpoint matches the 760px
                 step in site.css that sizes it. */}
             <picture>

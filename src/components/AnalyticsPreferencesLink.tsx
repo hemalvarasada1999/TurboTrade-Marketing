@@ -1,4 +1,5 @@
 import { openAnalyticsPreferences } from "@/lib/analyticsConsent";
+import { useMounted } from "@/hooks/useMounted";
 import { isPosthogConfigured } from "@/lib/posthog";
 import "@/styles/consent.css";
 
@@ -6,7 +7,8 @@ import "@/styles/consent.css";
    nothing while analytics is not configured for this host, so a build with the
    feature off shows no new UI. */
 const AnalyticsPreferencesLink = () => {
-  if (!isPosthogConfigured()) return null;
+  const mounted = useMounted();
+  if (!mounted || !isPosthogConfigured()) return null;
   return (
     <li>
       <button type="button" className="f-prefs" onClick={openAnalyticsPreferences}>

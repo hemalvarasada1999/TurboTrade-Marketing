@@ -3,26 +3,24 @@ import { useQuery } from "@tanstack/react-query";
 import { APP_LOGIN_URL, APP_SIGNUP_URL } from "@/lib/brand";
 import {
   fetchStrategies,
-  formatCapital,
   formatPct,
-  type BarShape,
-  type EquityShape,
+  formatRupees,
+  formatSignedRupees,
   type StrategyRow,
 } from "@/lib/strategies";
 
 /* ══════════════ STRATEGIES ══════════════
-   Every strategy we run, in one table, read live from the app. A visitor can
-   look but not switch anything on: each row, and the CTA under the table, hands
-   off to sign-up.
+   Every strategy we run, in one table, read live from the app — the same
+   public listing as app.turbotrade.ai/marketplace. A visitor can look but not
+   switch anything on: each row, and the CTA under the table, hands off to
+   sign-up.
 
-   What is public and what is locked is a compliance line, not a design one.
-   Name, index, position type, minimum capital and the two 12-month shapes are
-   shown. Return, worst drop and win rate sit under the fog with a lock — they
-   are real figures and they are in the page source, so the wording around them
-   was signed off as publishing performance. Never add another metric here; see
-   the header comment in lib/strategies.ts for what must not leave the API.
+   Shown, as on the Marketplace: name, position type and index, required margin
+   and the 12-month net return. The 12-month equity curve is locked: it is a
+   fixed, blurred placeholder, the same for every strategy, and the real curve
+   is never read (see lib/strategies.ts). Never add another metric here.
 
-   Below 1180px each row becomes a card; the .st-k labels only show there. */
+   Below 900px each row becomes a card; the .st-k labels only show there. */
 
 /* One mark per strategy, keyed by brand name. A strategy the app adds before
    this map is updated falls back to the generic line icon. */
@@ -107,55 +105,31 @@ const Lock = () => (
   </svg>
 );
 
-/* Small marks for the Logic cell. */
-const TrendUp = () => (
-  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <path d="M3 17l6-6 4 4 8-8M15 7h6v6" />
-  </svg>
-);
-
-const Wave = () => (
-  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <path d="M3 12c2-4 4-4 6 0s4 4 6 0 4-4 6 0" />
-  </svg>
-);
-
 const Arrow = () => (
   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" aria-hidden="true">
     <path d="M5 12h14M13 6l6 6-6 6" />
   </svg>
 );
 
-function Equity({ shape }: { shape: EquityShape }) {
+/* A fixed, blurred stand-in for the 12-month equity curve: one shape for every
+   strategy, built from no data, so nothing can be read off the blur. */
+function LockedCurve() {
   return (
-    <svg
-      className={`st-eq ${shape.up ? "up" : "dn"}`}
-      viewBox="0 0 120 32"
-      width="120"
-      height="32"
-      preserveAspectRatio="none"
-      role="img"
-      aria-label="Equity curve, last 12 months"
-    >
-      <line x1="0" y1={shape.zero} x2="120" y2={shape.zero} className="z" />
-      <path d={shape.area} className="a" />
-      <polyline points={shape.points} className="l" />
-    </svg>
-  );
-}
-
-function Bars({ bars }: { bars: BarShape[] }) {
-  return (
-    <svg className="st-spark" viewBox="0 0 120 32" width="120" height="32" preserveAspectRatio="none" role="img" aria-label="Monthly P&L, last 12 months">
-      <line x1="0" y1="16" x2="120" y2="16" className="z" />
-      {bars.map((b, i) => (
-        <rect key={i} x={b.x} y={b.y} width={b.w} height={b.h} rx="1.5" className={b.kind} />
-      ))}
-    </svg>
+    <span className="st-lockc">
+      <svg className="st-lockc-g" viewBox="0 0 120 32" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M0,32 L0,26 C14,24 20,27 32,21 S52,17 64,14 S86,16 98,8 S112,5 120,3 L120,32 Z" className="a" />
+        <path d="M0,26 C14,24 20,27 32,21 S52,17 64,14 S86,16 98,8 S112,5 120,3" className="l" />
+      </svg>
+      <span className="st-lockc-b" aria-hidden="true">
+        <Lock />
+      </span>
+      <span className="sr-only">12 month equity curve available after sign-up</span>
+    </span>
   );
 }
 
 function Row({ s }: { s: StrategyRow }) {
+  const meta = [s.type, s.index].filter(Boolean).join(" · ");
   return (
     <a className="st-row" role="row" data-cta="strategy-row" href={APP_SIGNUP_URL} target="_blank" rel="noopener noreferrer">
       <span className="st-name" role="cell">
@@ -166,47 +140,27 @@ function Row({ s }: { s: StrategyRow }) {
         </span>
         <span>
           <b>{s.name}</b>
-          <span className="st-sub">{s.index}</span>
+          {meta && <span className="st-sub">{meta}</span>}
         </span>
       </span>
       <span className="st-c st-chart" role="cell">
-        <span className="st-k">12 months equity</span>
-        <Equity shape={s.equity} />
-      </span>
-      <span className="st-c st-chart" role="cell">
-        <span className="st-k">12 months P&amp;L</span>
-        <Bars bars={s.bars} />
+        <span className="st-k">12M equity curve</span>
+        <LockedCurve />
       </span>
       <span className="st-c st-num" role="cell">
-        <span className="st-k">Min capital</span>
-        {formatCapital(s.minCapital)}
+        <span className="st-k">Required margin</span>
+        {s.margin === null ? <span className="st-dash">Pending</span> : formatRupees(s.margin)}
       </span>
-      <span className="st-c" role="cell">
-        <span className="st-k">Logic</span>
-        {s.momentum === null ? (
+      <span className="st-c st-num st-ret" role="cell">
+        <span className="st-k">12M return</span>
+        {s.pnl === null ? (
           <span className="st-dash">—</span>
         ) : (
-          <span className={`st-logic ${s.momentum ? "mo" : "nm"}`}>
-            {s.momentum ? <TrendUp /> : <Wave />}
-            {s.momentum ? "Momentum" : "Non-momentum"}
-          </span>
+          <>
+            <span className={s.pnl > 0 ? "up" : s.pnl < 0 ? "dn" : undefined}>{formatSignedRupees(s.pnl)}</span>
+            {s.pct !== null && <span className="st-pct">{formatPct(s.pct)}</span>}
+          </>
         )}
-      </span>
-      <span className="st-c st-pos" role="cell">
-        <span className="st-k">Position type</span>
-        <span className="st-tag">{s.type}</span>
-        <span className="st-side">{s.side}</span>
-      </span>
-      <span className="st-fog" role="cell" aria-label="Return, worst drop and win rate available after sign-up">
-        <span className="st-fog-v" aria-hidden="true">
-          <b>{formatPct(s.roi, true)}</b>
-          <b>{formatPct(s.maxDd)}</b>
-          <b>{formatPct(s.winRate)}</b>
-        </span>
-        <span className="st-fog-g" aria-hidden="true" />
-        <span className="st-fog-l" aria-hidden="true">
-          <Lock />
-        </span>
       </span>
     </a>
   );
@@ -222,21 +176,16 @@ function SkeletonRow() {
         <span className="st-bone" style={{ width: 110 }} />
       </span>
       <span className="st-bone st-bone-chart" />
-      <span className="st-bone st-bone-chart" />
-      <span className="st-bone st-skel-c" style={{ width: 48, justifySelf: "end" }} />
-      <span className="st-bone st-skel-c" style={{ width: 100 }} />
-      <span className="st-bone st-skel-c" style={{ width: 90 }} />
-      <span className="st-fog" />
+      <span className="st-bone st-skel-c" style={{ width: 80, justifySelf: "end" }} />
+      <span className="st-bone st-skel-c" style={{ width: 90, justifySelf: "end" }} />
     </div>
   );
 }
 
-/* The month the newest record was refreshed, for the fine print. */
-function asOf(rows: StrategyRow[]): string | null {
-  const stamps = rows.map((r) => r.updatedAt).sort();
-  const latest = stamps[stamps.length - 1];
-  if (!latest) return null;
-  const d = new Date(latest.replace(" ", "T"));
+/* The month the listing was last refreshed, for the fine print. */
+function asOfLabel(asOf: string | null): string | null {
+  if (!asOf) return null;
+  const d = new Date(asOf.replace(" ", "T"));
   if (Number.isNaN(d.getTime())) return null;
   return d.toLocaleDateString("en-IN", { month: "long", year: "numeric" });
 }
@@ -244,14 +193,14 @@ function asOf(rows: StrategyRow[]): string | null {
 export default function Strategies() {
   const { data, isPending, isError, refetch, isFetching } = useQuery({
     queryKey: ["strategies", "12m"],
-    queryFn: ({ signal }) => fetchStrategies({}, signal),
+    queryFn: ({ signal }) => fetchStrategies(signal),
     staleTime: 5 * 60 * 1000,
     retry: 1,
     refetchOnWindowFocus: false,
   });
 
-  const rows = data ?? [];
-  const listed = asOf(rows);
+  const rows = data?.rows ?? [];
+  const listed = asOfLabel(data?.asOf ?? null);
 
   return (
     <section id="strategies" className="defer-paint">
@@ -271,16 +220,15 @@ export default function Strategies() {
         <div className="st-table" role="table" aria-label="TurboTrade strategies" aria-busy={isPending}>
           <div className="st-head" role="row">
             <span role="columnheader">Strategy</span>
-            <span role="columnheader">12 months equity</span>
-            <span role="columnheader">12 months P&amp;L</span>
-            <span role="columnheader" className="r">
-              Min capital
-            </span>
-            <span role="columnheader">Logic</span>
-            <span role="columnheader">Position type</span>
             <span role="columnheader" className="st-lockh">
               <Lock />
-              Return · Drop · Win rate
+              12M equity curve
+            </span>
+            <span role="columnheader" className="r">
+              Required margin
+            </span>
+            <span role="columnheader" className="r">
+              12M return
             </span>
           </div>
 
@@ -322,8 +270,8 @@ export default function Strategies() {
         </div>
 
         <p className="st-fine">
-          Equity, P&amp;L, return, drop and win rate are backtested over 12 months on 1 lot, before
-          charges. Past performance does not indicate future results. Minimum capital is for 1 lot.
+          12-month returns are net of taxes and statutory charges, before brokerage and slippage, on 1 lot.
+          Past performance does not indicate future results. Required margin is for 1 lot.
           {listed && <> Strategies listed as of {listed}.</>}
         </p>
       </div>

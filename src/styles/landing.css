@@ -898,9 +898,8 @@
 }
 
 /* ══════════════ STRATEGIES ══════════════
-   A live table of every strategy (see Strategies.tsx). Seven columns on a
-   laptop; below 1180px each row becomes a card (six columns, two on phones)
-   and the .st-k labels appear. Built only from tokens, so it follows the
+   A live table of every strategy (see Strategies.tsx). Four columns on a
+   laptop; below 900px each row becomes a card and the .st-k labels appear. Built only from tokens, so it follows the
    reading themes. */
 .site section#strategies {
   padding-top: 80px;
@@ -922,12 +921,7 @@
 .st-head,
 .st-row {
   display: grid;
-  grid-template-columns:
-    /* name, equity, P&L flex; capital, logic and position are sized to
-       their longest content (₹3.2L, Non-momentum, Option selling)
-       so a pill never runs into the next column; the fog takes the rest */
-    minmax(136px, 1.3fr) minmax(108px, 1fr) minmax(108px, 1fr) 80px 138px 110px
-    minmax(180px, 1.3fr);
+  grid-template-columns: minmax(180px, 1.5fr) minmax(120px, 1fr) minmax(120px, 0.9fr) minmax(130px, 0.9fr);
   align-items: center;
   gap: 14px;
   padding: 0 24px;
@@ -1012,166 +1006,76 @@ a.st-row:hover {
   color: var(--ink);
   font-variant-numeric: tabular-nums;
 }
-.st-spark,
-.st-eq {
+/* ── the locked 12M equity curve ──
+   One fixed shape for every strategy, blurred, with a lock: decoration built
+   from no data. */
+.st-lockc {
+  position: relative;
   display: block;
   width: 100%;
   max-width: 132px;
   height: 32px;
+  overflow: hidden;
+  border-radius: 8px;
 }
-.st-eq {
-  overflow: visible;
+.st-lockc-g {
+  display: block;
+  width: 100%;
+  height: 100%;
+  filter: blur(3px);
+  opacity: 0.8;
 }
-.st-eq .l {
+.st-lockc-g .l {
   fill: none;
+  stroke: var(--blue);
   stroke-width: 1.8;
-  stroke-linejoin: round;
   stroke-linecap: round;
   vector-effect: non-scaling-stroke;
 }
-.st-eq.up .l {
-  stroke: var(--green);
+.st-lockc-g .a {
+  fill: var(--blue);
+  opacity: 0.12;
 }
-.st-eq.dn .l {
-  stroke: var(--red);
-}
-.st-eq .a {
-  opacity: 0.1;
-}
-.st-eq.up .a {
-  fill: var(--green);
-}
-.st-eq.dn .a {
-  fill: var(--red);
-}
-.st-eq .z {
-  stroke: var(--line);
-  stroke-width: 1;
-  stroke-dasharray: 2 3;
-  vector-effect: non-scaling-stroke;
-}
-.st-spark .p {
-  fill: var(--green);
-}
-.st-spark .n {
-  fill: var(--red);
-}
-.st-spark .z0 {
-  fill: var(--control-line);
-}
-.st-spark .z {
-  stroke: var(--line);
-  stroke-width: 1;
-}
-.st-logic {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  white-space: nowrap;
-  padding: 5px 10px;
-  border-radius: 99px;
-  font: 500 12.5px/1 var(--ff);
-}
-.st-logic.mo {
-  background: var(--tint-b);
-  color: var(--blue);
-}
-.st-logic.nm {
-  background: var(--tint-t);
-  color: var(--ink-l);
-}
-.st-pos {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-.st-tag {
-  font: 700 11px/1 var(--mono);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+.st-lockc-b {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
   color: var(--yellow-dk);
 }
-.st-side {
-  font: 500 14px/1.3 var(--ff);
-  color: var(--ink-l);
-  white-space: nowrap;
+.st-lockc-b svg {
+  box-sizing: content-box;
+  padding: 5px;
+  border-radius: 99px;
+  background: var(--paper);
+  box-shadow: 0 1px 3px #0b25301f;
+}
+a.st-row:hover .st-lockc-b svg {
+  background: var(--yellow);
+  color: var(--ink-d);
+}
+.st-ret {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+}
+.st-ret .up {
+  color: var(--green);
+}
+.st-ret .dn {
+  color: var(--red);
+}
+.st-pct {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--body);
 }
 .st-dash {
   color: var(--body);
 }
 .st-k {
   display: none;
-}
-
-/* ── the fog glass ──
-   Real backtested figures under a heavy frosted pane: the blue smudges show
-   there is a number, the values cannot be read. Decoration only — the
-   figures are in the page source. */
-.st-fog {
-  position: relative;
-  display: block;
-  height: 44px;
-  border-radius: 12px;
-  overflow: hidden;
-  background: var(--tint-t);
-  border: 1px solid var(--line);
-}
-.st-fog-v {
-  position: absolute;
-  inset: 0 34px 0 6px;
-  display: grid;
-  grid-template-columns: 1.15fr 1fr 1fr;
-  gap: 4px;
-  align-items: center;
-  text-align: center;
-  font: 700 13px/1 var(--ff);
-  letter-spacing: -0.01em;
-  font-variant-numeric: tabular-nums;
-  color: var(--blue);
-  filter: blur(4.5px);
-  opacity: 0.75;
-  user-select: none;
-  pointer-events: none;
-}
-.st-fog-g {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    115deg,
-    color-mix(in srgb, var(--paper) 35%, transparent) 0%,
-    color-mix(in srgb, var(--paper) 8%, transparent) 40%,
-    color-mix(in srgb, var(--paper) 40%, transparent) 62%,
-    color-mix(in srgb, var(--paper) 12%, transparent) 100%
-  );
-  -webkit-backdrop-filter: blur(3px) saturate(1.1);
-  backdrop-filter: blur(3px) saturate(1.1);
-  box-shadow:
-    inset 0 1px 0 color-mix(in srgb, var(--paper) 95%, transparent),
-    inset 0 -1px 0 #0b25300a;
-}
-.st-fog-l {
-  position: absolute;
-  right: 8px;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 22px;
-  height: 22px;
-  border-radius: 99px;
-  display: grid;
-  place-items: center;
-  background: var(--paper);
-  color: var(--yellow-dk);
-  box-shadow: 0 1px 3px #0b25301f;
-  transition:
-    background 0.15s,
-    color 0.15s;
-}
-a.st-row:hover .st-fog {
-  border-color: var(--tint-y-line);
-}
-a.st-row:hover .st-fog-l {
-  background: var(--yellow);
-  color: var(--ink-d);
 }
 
 /* ── loading, error and empty states ── */
@@ -1187,8 +1091,7 @@ a.st-row:hover .st-fog-l {
   border-radius: 8px;
 }
 .st-skel .st-ic,
-.st-skel .st-bone,
-.st-skel .st-fog {
+.st-skel .st-bone {
   animation: stPulse 1.4s ease-in-out infinite;
 }
 @keyframes stPulse {
@@ -1198,8 +1101,7 @@ a.st-row:hover .st-fog-l {
 }
 @media (prefers-reduced-motion: reduce) {
   .st-skel .st-ic,
-  .st-skel .st-bone,
-  .st-skel .st-fog {
+  .st-skel .st-bone {
     animation: none;
   }
 }
@@ -1250,43 +1152,32 @@ a.st-row:hover .st-fog-l {
   font: 400 12px/1.6 var(--ff);
   color: var(--body);
 }
-/* Cards. Between 720px and the full table each card is six columns — the two
-   charts side by side (span 3 each), then capital, logic and position in one line (span 2 each) —
-   so a row stays short; on phones it drops to two. */
-@media (max-width: 1179px) {
+/* Cards. Each row is the name on its own line, then the locked curve, margin
+   and return in one line (curve spans the width on phones). */
+@media (max-width: 899px) {
   .st-head {
     display: none;
   }
   .st-row {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     align-items: start;
     gap: 16px 18px;
     padding: 18px 20px;
     min-height: 0;
   }
-  .st-name,
-  .st-fog {
+  .st-name {
     grid-column: 1 / -1;
-  }
-  .st-chart {
-    grid-column: span 3;
-  }
-  .st-spark,
-  .st-eq,
-  .st-bone-chart {
-    max-width: 280px;
-    height: 34px;
-  }
-  .st-skel .st-bone-chart {
-    grid-column: span 3;
   }
   .st-num {
     text-align: left;
-    grid-column: span 2;
   }
-  .st-c:not(.st-chart),
-  .st-skel-c {
-    grid-column: span 2;
+  .st-ret {
+    align-items: flex-start;
+  }
+  .st-lockc,
+  .st-bone-chart {
+    max-width: 280px;
+    height: 34px;
   }
   .st-k {
     display: block;
@@ -1297,30 +1188,17 @@ a.st-row:hover .st-fog-l {
     margin-bottom: 6px;
     white-space: nowrap;
   }
-  .st-fog {
-    height: 40px;
-  }
 }
-@media (max-width: 720px) {
+@media (max-width: 560px) {
   .st-row {
     grid-template-columns: 1fr 1fr;
     gap: 14px 16px;
     padding: 16px 18px;
   }
-  .st-chart,
-  .st-skel .st-bone-chart {
-    grid-column: auto;
-  }
-  .st-num,
-  .st-c:not(.st-chart),
-  .st-skel-c {
-    grid-column: auto;
-  }
-  .st-pos {
+  .st-chart {
     grid-column: 1 / -1;
   }
-  .st-spark,
-  .st-eq,
+  .st-lockc,
   .st-bone-chart {
     max-width: none;
   }
