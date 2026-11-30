@@ -1,4 +1,5 @@
-import { WHATSAPP_CHAT_URL, WhatsAppIcon } from "@/lib/social";
+import { WHATSAPP_CHAT_URL } from "@/lib/social";
+import { WhatsAppIcon } from "@/lib/socialIcons";
 
 /* ══════════════ FLOATING WHATSAPP ══════════════
    Pinned bottom-right on every route and every breakpoint, never hidden on

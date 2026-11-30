@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { useLocation } from "react-router-dom";
+import { useLocation } from "react-router";
 import {
   APP_LOGIN_URL,
   APP_PLANS_URL,

@@ -1,7 +1,8 @@
-import { Link, NavLink } from "react-router-dom";
+import { Link, NavLink } from "react-router";
 import { Mail } from "lucide-react";
 import { useBrandLogo } from "@/hooks/use-brand-logo";
 import { LEGAL_NAV } from "@/content/legal/meta";
+import { APP_ORIGIN } from "@/lib/brand";
 import { COMPANY } from "@/lib/company";
 import { SOCIAL_LINKS } from "@/lib/social";
 import AnalyticsPreferencesLink from "@/components/AnalyticsPreferencesLink";
@@ -25,7 +26,7 @@ const Footer = () => {
   const logo = useBrandLogo("dark");
 
   return (
-    <footer className="site-footer">
+    <footer className="site-footer defer-paint">
       <div className="wrap">
         <div className="f-top">
           <div>
@@ -85,8 +86,15 @@ const Footer = () => {
           </div>
 
           <div>
-            <h4>Company</h4>
+            <h2>Company</h2>
             <ul>
+              {/* A plain link to the public strategy catalogue. The hero's "See strategies"
+                  button goes through /auth/continue, a redirect a crawler does not follow. */}
+              <li>
+                <a href={`${APP_ORIGIN}/marketplace`} target="_blank" rel="noopener noreferrer">
+                  Strategy marketplace
+                </a>
+              </li>
               <li>
                 <Link to="/contact">Contact us</Link>
               </li>
@@ -109,7 +117,7 @@ const Footer = () => {
           </div>
 
           <div>
-            <h4>Investor help</h4>
+            <h2>Investor help</h2>
             <ul>
               <li>
                 <Link to="/grievance-redressal">Raise a grievance</Link>
@@ -131,7 +139,7 @@ const Footer = () => {
           </div>
 
           <div>
-            <h4>Legal</h4>
+            <h2>Legal</h2>
             <ul>
               {LEGAL_NAV.map(({ slug, label }) => (
                 <li key={slug}>
@@ -146,7 +154,7 @@ const Footer = () => {
         </div>
 
         <div className="plain">
-          <h4>The risks, in plain words</h4>
+          <h2>The risks, in plain words</h2>
           <ul>
             <li>Trading options and futures is risky. You can lose money.</li>
             <li>On a bad day you can lose more than you put in.</li>

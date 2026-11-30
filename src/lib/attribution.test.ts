@@ -73,6 +73,24 @@ describe("traffic classification", () => {
     expect(t.inf).toBeUndefined();
   });
 
+  it("reports AI assistant referrals under their own source and medium", () => {
+    for (const [referrer, source] of [
+      ["https://chatgpt.com/", "chatgpt"],
+      ["https://www.perplexity.ai/search?q=secret", "perplexity"],
+      ["https://claude.ai/", "claude"],
+      ["https://gemini.google.com/app", "gemini"],
+    ] as const) {
+      const t = touch({ referrer });
+      expect(t).toMatchObject({ cls: "referral", s: source, m: "ai_assistant" });
+      expect(JSON.stringify(t)).not.toContain("secret"); // the referrer's path and query are never kept
+    }
+  });
+
+  it("leaves a tagged AI link as a campaign touch", () => {
+    const t = touch({ search: "?utm_source=chatgpt.com", referrer: "https://chatgpt.com/" });
+    expect(t).toMatchObject({ cls: "campaign", s: "chatgpt.com" });
+  });
+
   it("6. unknown referral stays separate from direct", () => {
     expect(touch({ referrer: "https://some-blog.example/post?x=1" })).toMatchObject({
       cls: "referral_unknown",

@@ -2,7 +2,6 @@ import { defineConfig, loadEnv } from "vite";
 import react from "@vitejs/plugin-react-swc";
 import tailwindcss from "@tailwindcss/vite";
 import path from "path";
-import { componentTagger } from "lovable-tagger";
 import { describeBuild } from "./src/lib/posthogConfig";
 
 /* Company and regulatory details shown on the legal pages, footer and contact
@@ -18,7 +17,7 @@ const REQUIRED_ENV = [
   "VITE_CONTACT_PHONE",
   "VITE_PARTNER_PHONE",
   "VITE_UPI_HANDLE",
-  /* Social profiles and the WhatsApp button (src/lib/social.tsx). */
+  /* Social profiles and the WhatsApp button (src/lib/social.ts). */
   "VITE_SOCIAL_X_URL",
   "VITE_SOCIAL_X_HANDLE",
   "VITE_SOCIAL_INSTAGRAM_URL",
@@ -82,11 +81,7 @@ export default defineConfig(({ mode, command }) => {
         },
       },
     },
-    plugins: [
-      react(),
-      tailwindcss(),
-      mode === "development" && componentTagger(),
-    ].filter(Boolean),
+    plugins: [react(), tailwindcss()],
     resolve: {
       alias: {
         "@": path.resolve(__dirname, "./src"),
@@ -94,6 +89,9 @@ export default defineConfig(({ mode, command }) => {
     },
     build: {
       outDir: "dist",
+      /* scripts/prerender.mjs reads the manifest to preload a route's lazy chunk
+         from that route's own HTML, then removes it from dist. */
+      manifest: true,
     },
   };
 });

@@ -101,6 +101,21 @@ const SEARCH: Record<string, string> = {
   "duckduckgo.com": "duckduckgo",
 };
 
+/* AI assistants and answer engines that send visitors with a Referer. Their own
+   source and medium, so these visits are reported as such rather than as an
+   anonymous "referral_unknown" host. A link that already carries utm_* (ChatGPT
+   appends utm_source=chatgpt.com) is a "campaign" touch and never reaches this
+   map. Only hosts that are those products' own domains are listed. */
+const AI_ASSISTANT: Record<string, string> = {
+  "chatgpt.com": "chatgpt",
+  "chat.openai.com": "chatgpt",
+  "perplexity.ai": "perplexity",
+  "claude.ai": "claude",
+  "gemini.google.com": "gemini",
+  "copilot.microsoft.com": "copilot",
+  "you.com": "you",
+};
+
 function hostFromReferrer(referrer: string): string | undefined {
   try {
     const h = new URL(referrer).hostname.toLowerCase().replace(/^www\./, "");
@@ -118,6 +133,7 @@ function isOwnHost(host: string, own: string): boolean {
 
 function mapReferrer(host: string): Mapped {
   if (SOCIAL[host]) return { source: SOCIAL[host], medium: "social", cls: "referral" };
+  if (AI_ASSISTANT[host]) return { source: AI_ASSISTANT[host], medium: "ai_assistant", cls: "referral" };
   if (SEARCH[host]) return { source: SEARCH[host], medium: "organic", cls: "organic" };
   if (/^google\.[a-z.]{2,6}$/.test(host)) {
     return { source: "google", medium: "organic", cls: "organic" };

@@ -1,5 +1,5 @@
 import { MouseEvent, useEffect, useMemo, useRef } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router";
 import Footer from "@/components/Footer";
 import Header from "@/components/Header";
 import NotFound from "@/pages/NotFound";

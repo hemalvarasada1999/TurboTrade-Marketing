@@ -29,7 +29,12 @@
          The page degrades to system mono without it. -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+    <!-- Loaded without blocking first paint (media=print, swapped to all on load):
+         a render-blocking third-party stylesheet delays every pixel on a slow
+         phone, and the mono text already has a system fallback. -->
+    <link rel="stylesheet" media="print" onload="this.media='all'"
+          href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&display=swap">
+    <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&display=swap"></noscript>
 
     <link rel="canonical" href="https://turbotrade.ai/" />
 
@@ -48,12 +53,10 @@
     <meta name="twitter:description" content="Ready-made strategies, trading on auto-pilot in your own broker account. Your money stays with your broker. Plans from ₹2,999 a month. No profit share." />
     <meta name="twitter:image" content="https://turbotrade.ai/images/Full_dark.png" />
 
-    <script type="application/ld+json">
-      {"@context":"https://schema.org","@graph":[
-        {"@type":"Organization","@id":"https://turbotrade.ai/#organization","name":"TurboTrade","alternateName":"TurboTrade.ai","url":"https://turbotrade.ai/","logo":"https://turbotrade.ai/android-chrome-192x192.png"},
-        {"@type":"WebSite","@id":"https://turbotrade.ai/#website","name":"TurboTrade.ai","url":"https://turbotrade.ai/","inLanguage":"en-IN","publisher":{"@id":"https://turbotrade.ai/#organization"}}
-      ]}
-    </script>
+    <!-- Structured data (Organization, WebSite, SoftwareApplication, FAQPage) is
+         generated per page by scripts/prerender.mjs from src/lib/structuredData.ts,
+         so there is one definition of it. Nothing here in dev. -->
+    <!--structured-data-->
 
     <!-- Meta Pixel is loaded from src/lib/metaPixel.ts (production hosts and
          ad consent only), not inlined here. -->

@@ -64,7 +64,7 @@ export const APP_ROUTE = "/coming-soon";
 
    Absolute URLs on purpose: these leave this origin, so they are plain <a>
    links, never react-router <Link>s. */
-const APP_ORIGIN = (
+export const APP_ORIGIN = (
   import.meta.env.VITE_APP_URL || "https://app.turbotrade.ai"
 ).replace(/\/+$/, "");
 
