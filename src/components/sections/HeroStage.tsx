@@ -206,11 +206,11 @@ export default function HeroStage({ shine = false }: Props) {
                   </div>
                 </figure>
                 <figure className="ph ph-r">
-                  <img src={HERO_SCREENS.stop} alt="" width="585" height="1266" loading="eager" decoding="async" />
+                  <img src={HERO_SCREENS.stop} alt="TurboTrade emergency stop screen" width="585" height="1266" loading="eager" decoding="async" />
                 </figure>
                 <figure className="ph ph-c">
                   <div className="shot">
-                    <img src={HERO_SCREENS.algos} alt="" width="585" height="1266" fetchpriority="high" decoding="async" />
+                    <img src={HERO_SCREENS.algos} alt="TurboTrade screen with running strategies and lot controls" width="585" height="1266" fetchpriority="high" decoding="async" />
                     <span className="ph-patch" aria-hidden="true">
                       <span>Slots in use</span>
                       <b>7 of 9</b>

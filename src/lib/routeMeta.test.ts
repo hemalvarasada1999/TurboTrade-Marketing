@@ -17,6 +17,14 @@ describe("prerendered routes", () => {
     for (const r of ROUTE_META) expect(r.description.length).toBeGreaterThan(10);
   });
 
+  /* Bing Webmaster flags descriptions outside 25-160 characters. */
+  it("keeps every description within 25-160 characters", () => {
+    for (const r of ROUTE_META) {
+      expect(r.description.length, r.path).toBeGreaterThanOrEqual(25);
+      expect(r.description.length, r.path).toBeLessThanOrEqual(160);
+    }
+  });
+
   it("keeps the 404 out of the index", () => {
     expect(NOT_FOUND_META.noindex).toBe(true);
   });

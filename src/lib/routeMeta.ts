@@ -21,7 +21,7 @@ const LEGAL_CHUNK = "src/pages/LegalDoc.tsx";
 
 const HOME_TITLE = "TurboTrade.ai · Trading that runs without you";
 const HOME_DESCRIPTION =
-  "The market is open 9:15 to 3:30. You don't have to be. TurboTrade runs ready-made strategies on auto-pilot in your own broker account — your money never leaves your broker. SEBI registered. Plans from ₹2,999 a month. No profit share: everything a strategy makes is yours.";
+  "Ready-made trading strategies on auto-pilot in your own broker account — your money never leaves your broker. SEBI registered. No profit share.";
 
 export const ROUTE_META: RouteMeta[] = [
   { path: "/", title: HOME_TITLE, description: HOME_DESCRIPTION },
