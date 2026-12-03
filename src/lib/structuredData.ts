@@ -17,7 +17,7 @@ import { SOCIAL_LINKS } from "@/lib/social";
    domains describe the same Organization and the same application. If you
    change an id or a name here, change it there. */
 
-export const SITE_ORIGIN = "https://turbotrade.ai";
+export const SITE_ORIGIN = "https://www.turbotrade.ai";
 
 export const ORGANIZATION_ID = `${SITE_ORIGIN}/#organization`;
 export const WEBSITE_ID = `${SITE_ORIGIN}/#website`;

@@ -9,8 +9,8 @@ const graph = (path: string) => (pageStructuredData(path)["@graph"] as Node[]);
 
 describe("structured data", () => {
   it("shares the app's @ids so both domains describe one organization and one application", () => {
-    expect(ORGANIZATION_ID).toBe("https://turbotrade.ai/#organization");
-    expect(WEBSITE_ID).toBe("https://turbotrade.ai/#website");
+    expect(ORGANIZATION_ID).toBe("https://www.turbotrade.ai/#organization");
+    expect(WEBSITE_ID).toBe("https://www.turbotrade.ai/#website");
     expect(APP_ID).toMatch(/^https:\/\/.+\/#app$/);
   });
 

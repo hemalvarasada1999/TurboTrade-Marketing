@@ -9,7 +9,7 @@ import { NOT_FOUND_META, ROUTE_META } from "./routeMeta";
    It reads the prerendered HTML the way a crawler does, with no JavaScript. */
 const dist = join(process.cwd(), "dist");
 const built = existsSync(join(dist, "index.html"));
-const ORIGIN = "https://turbotrade.ai";
+const ORIGIN = "https://www.turbotrade.ai";
 const file = (path: string) => (path === "/" ? "index.html" : path === "/404" ? "404.html" : `${path.slice(1)}/index.html`);
 const meta = (html: string, attr: "name" | "property", key: string) =>
   html.match(new RegExp(`<meta ${attr}="${key}" content="([^"]*)"`))?.[1];

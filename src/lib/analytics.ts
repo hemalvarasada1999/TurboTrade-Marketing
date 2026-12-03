@@ -14,7 +14,7 @@ import { CTA_IDS, type CtaId, type CtaTarget } from "@/lib/analyticsEvents";
 /* The canonical origin. Every <loc> in public/sitemap.xml and every canonical
    URL written below is built from this, so the sitemap and the pages agree on
    one spelling of the site — which is the whole point of a canonical. */
-export const SITE_ORIGIN = "https://turbotrade.ai";
+export const SITE_ORIGIN = "https://www.turbotrade.ai";
 
 /* The Meta Pixel (src/lib/metaPixel.ts) fires PageView for the initial
    document only. React Router swaps routes without a document load, so without

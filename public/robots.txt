@@ -28,4 +28,4 @@ Allow: /
 User-agent: *
 Allow: /
 
-Sitemap: https://turbotrade.ai/sitemap.xml
+Sitemap: https://www.turbotrade.ai/sitemap.xml

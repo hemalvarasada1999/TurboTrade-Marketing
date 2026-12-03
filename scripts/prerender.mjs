@@ -43,7 +43,7 @@ const {
 const manifest = JSON.parse(readFileSync(join(dist, ".vite", "manifest.json"), "utf8"));
 rmSync(join(dist, ".vite"), { recursive: true, force: true });
 
-const ORIGIN = "https://turbotrade.ai";
+const ORIGIN = "https://www.turbotrade.ai";
 
 /* Preview and staging builds are production builds too (NODE_ENV cannot tell
    them apart): see src/lib/siteEnvironment.ts. They must never be indexed. */

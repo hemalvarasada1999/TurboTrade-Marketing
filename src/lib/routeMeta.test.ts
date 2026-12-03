@@ -7,7 +7,7 @@ import { NOT_FOUND_META, ROUTE_META } from "./routeMeta";
 describe("prerendered routes", () => {
   it("match the sitemap exactly, so no listed page is left unprerendered", () => {
     const xml = readFileSync(resolve(__dirname, "../../public/sitemap.xml"), "utf8");
-    const locs = [...xml.matchAll(/<loc>https:\/\/turbotrade\.ai(\/[^<]*)<\/loc>/g)].map((m) => m[1]);
+    const locs = [...xml.matchAll(/<loc>https:\/\/www\.turbotrade\.ai(\/[^<]*)<\/loc>/g)].map((m) => m[1]);
     expect(ROUTE_META.map((r) => r.path).sort()).toEqual(locs.sort());
   });
 
