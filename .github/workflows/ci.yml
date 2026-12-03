@@ -30,6 +30,8 @@ jobs:
     env:
       APP_ENVIRONMENT: production
       VITE_APP_URL: https://app.turbotrade.ai
+      # Must equal the origin in vercel.json's CSP connect-src (src/lib/csp.test.ts checks it).
+      VITE_API_URL: https://appapi.turbotrade.ai
       VITE_COMPANY_CIN: CI-PLACEHOLDER
       VITE_SEBI_RA_NUMBER: CI-PLACEHOLDER
       VITE_BSE_ENLISTMENT_NUMBER: CI-PLACEHOLDER
