@@ -8,6 +8,8 @@ import { describeBuild } from "./src/lib/posthogConfig";
    page (src/lib/company.ts). A SEBI-registered site must never ship with one of
    these blank, so a missing value stops the build instead of rendering "". */
 const REQUIRED_ENV = [
+  /* The backend origin (strategy listing, CSP connect-src, preconnect hint). */
+  "VITE_API_URL",
   "VITE_COMPANY_CIN",
   "VITE_SEBI_RA_NUMBER",
   "VITE_BSE_ENLISTMENT_NUMBER",
@@ -72,7 +74,7 @@ export default defineConfig(({ mode, command }) => {
          answers a request with no Origin at all. See src/lib/strategies.ts. */
       proxy: {
         "/appapi": {
-          target: env.VITE_API_URL || "https://appapi.turbotrade.ai",
+          target: env.VITE_API_URL,
           changeOrigin: true,
           rewrite: (p: string) => p.replace(/^\/appapi/, ""),
           configure: (proxy) => {

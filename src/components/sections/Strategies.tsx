@@ -1,8 +1,7 @@
 import type { ReactNode } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useStrategies } from "@/lib/useStrategies";
 import { APP_LOGIN_URL, APP_SIGNUP_URL } from "@/lib/brand";
 import {
-  fetchStrategies,
   formatPct,
   formatRupees,
   formatSignedRupees,
@@ -191,13 +190,7 @@ function asOfLabel(asOf: string | null): string | null {
 }
 
 export default function Strategies() {
-  const { data, isPending, isError, refetch, isFetching } = useQuery({
-    queryKey: ["strategies", "12m"],
-    queryFn: ({ signal }) => fetchStrategies(signal),
-    staleTime: 5 * 60 * 1000,
-    retry: 1,
-    refetchOnWindowFocus: false,
-  });
+  const { data, isPending, isError, refetch, isFetching } = useStrategies();
 
   const rows = data?.rows ?? [];
   const listed = asOfLabel(data?.asOf ?? null);

@@ -7,16 +7,35 @@ import { installCtaTracking } from "@/lib/analytics";
 import { captureAttributionSnapshot } from "@/lib/attribution";
 import { initPosthog } from "@/lib/posthog";
 
-/* Before the first render, so the entry page's PageView carries the landing
-   URL (campaign parameters included) and no route change can beat it. Both
-   are no-ops off the production hosts or without ad consent. */
+/* Analytics start-up. Everything here is a no-op off the production hosts or
+   without the matching consent. */
 /* PostHog (disabled unless flag, host allowlist and analytics consent all
    pass). The attribution snapshot must be read BEFORE initMetaPixel(), which
    strips non-campaign query parameters from the address bar. */
 captureAttributionSnapshot();
-initMetaPixel();
 installCtaTracking();
-initPosthog();
+
+/* The Pixel (~150 KB of third-party script) and the PostHog SDK (~125 KB,
+   returning visitors who have accepted analytics) load once the page has
+   finished and the browser is idle, so they never compete with the hero image
+   or the app bundle for the first paint. The attribution snapshot above has
+   already been taken; PostHog queues events until its SDK is ready, and the
+   entry PageView is sent with the then-current URL. */
+function whenIdle(task: () => void) {
+  const schedule = () => {
+    if ("requestIdleCallback" in window) {
+      window.requestIdleCallback(task, { timeout: 4000 });
+    } else {
+      setTimeout(task, 1500);
+    }
+  };
+  if (document.readyState === "complete") schedule();
+  else window.addEventListener("load", schedule, { once: true });
+}
+whenIdle(() => {
+  initMetaPixel();
+  initPosthog();
+});
 
 const root = document.getElementById("root")!;
 const app = (

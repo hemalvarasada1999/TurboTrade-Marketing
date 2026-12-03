@@ -1,5 +1,5 @@
 /**
- * Content-Security-Policy for the static Marketing site (report-only).
+ * Content-Security-Policy for the static Marketing site (enforced).
  *
  * Delivery: Vercel serves static files and sends headers from vercel.json,
  * which is read at deploy time, so the policy there is a literal string. What
@@ -8,7 +8,7 @@
  * them in the FINAL prerendered pages and the test (src/lib/csp.test.ts) fails
  * if vercel.json does not carry exactly the policy `buildPolicy()` produces
  * for them. Update procedure when it fails: `pnpm csp:policy`, paste the line
- * into the Content-Security-Policy-Report-Only header in vercel.json.
+ * into the Content-Security-Policy header in vercel.json.
  *
  * Nothing here is nonce-based on purpose: a nonce must change on every
  * response, which a CDN-cached static page cannot do.
@@ -16,6 +16,23 @@
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
+
+/* The backend origin comes from VITE_API_URL, the same value the app fetches
+   from, so it is defined once. Order: the process environment (Vercel, CI), then
+   .env / .env.local, then .env.example (committed, so a fresh checkout works).
+   vercel.json cannot read env vars, so its header must carry the same origin;
+   src/lib/csp.test.ts fails if it does not. */
+function apiOrigin() {
+  let value = process.env.VITE_API_URL;
+  for (const file of [".env.local", ".env", ".env.example"]) {
+    if (value) break;
+    const path = join(resolve(import.meta.dirname, ".."), file);
+    if (!existsSync(path)) continue;
+    value = readFileSync(path, "utf8").match(/^VITE_API_URL=(\S+)/m)?.[1];
+  }
+  if (!value) throw new Error("csp: VITE_API_URL is not set (see .env.example)");
+  return new URL(value).origin;
+}
 
 /** Every origin the site actually uses, and why (inventory in README). */
 export const ORIGINS = {
@@ -30,9 +47,9 @@ export const ORIGINS = {
      answers with a redirect to script.googleusercontent.com). */
   sheet: ["https://script.google.com", "https://script.googleusercontent.com"],
   /* Public strategy descriptions (src/components/sections/Strategies.tsx), the
-     production value of VITE_API_URL. A staging API origin is not listed: report-only
-     on a preview shows it, which is the point of the soak. */
-  api: "https://appapi.turbotrade.ai",
+     production value of VITE_API_URL. A staging API origin is not listed: the policy blocks it
+     on a preview, so point a preview at the production API or add its origin here. */
+  api: apiOrigin(),
   fontsCss: "https://fonts.googleapis.com",
   fontsFiles: "https://fonts.gstatic.com",
 };
@@ -126,7 +143,7 @@ export function buildPolicy(hashes, styleHashes = []) {
   return Object.entries(directives).map(([k, v]) => `${k} ${v.join(" ")}`).join("; ");
 }
 
-export const CSP_HEADER = "Content-Security-Policy-Report-Only";
+export const CSP_HEADER = "Content-Security-Policy";
 
 /** The policy currently configured in vercel.json, or null. */
 export function configuredPolicy(root = resolve(import.meta.dirname, "..")) {

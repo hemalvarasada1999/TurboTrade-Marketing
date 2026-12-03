@@ -45,3 +45,6 @@ next-env.d.ts
 
 # local assistant settings
 /.claude/
+
+# local pnpm store (never commit)
+.pnpm-store/

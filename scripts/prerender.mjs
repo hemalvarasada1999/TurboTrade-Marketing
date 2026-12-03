@@ -86,6 +86,12 @@ function page(meta, body) {
     html = swap(html, pattern("property", "og:description"), tag("property", "og:description", meta.description), "og:description");
     html = swap(html, pattern("name", "twitter:description"), tag("name", "twitter:description", meta.description), "twitter:description");
   }
+  if (meta.path !== "/") {
+    // The opening illustration only exists on the home page. index.html preloads
+    // it for the home route's LCP; on every other page that is ~130 kB fetched
+    // at top priority and never used (the browser even warns about it).
+    html = html.replace(/\s*<link rel="preload" as="image" fetchpriority="high"[^>]*?>/g, "");
+  }
   if (meta.chunk) {
     const entry = manifest[meta.chunk];
     if (!entry) throw new Error(`prerender: no built chunk for ${meta.chunk}`);
@@ -130,5 +136,5 @@ if (!INDEXABLE) {
 // A mismatch cannot break the site (the policy only reports), so it is a loud
 // warning here and a failing test in CI (src/lib/csp.test.ts).
 if (configuredPolicy() !== buildPolicy(distHashes(dist), runtimeStyleHashes(dist))) {
-  console.warn("[prerender] WARNING: vercel.json's Content-Security-Policy-Report-Only is out of date; run `pnpm csp:policy` and update it");
+  console.warn("[prerender] WARNING: vercel.json's Content-Security-Policy is out of date; run `pnpm csp:policy` and update it");
 }

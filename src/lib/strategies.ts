@@ -18,7 +18,7 @@
 
 const API_ORIGIN = import.meta.env.DEV
   ? "/appapi"
-  : (import.meta.env.VITE_API_URL || "https://appapi.turbotrade.ai").replace(/\/+$/, "");
+  : String(import.meta.env.VITE_API_URL ?? "").replace(/\/+$/, "");
 
 const LISTING_URL = "fe/v2/explore-strategies/listing/returns-matrix";
 

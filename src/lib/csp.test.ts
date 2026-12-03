@@ -3,9 +3,9 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 
-/* The Marketing CSP is REPORT-ONLY (vercel.json). These tests keep the policy
-   honest: no script escape hatches, nothing enforcing before a deployed preview
-   has been reviewed, and the hashes in vercel.json are exactly the hashes of the
+/* The Marketing CSP is ENFORCED (vercel.json). These tests keep the policy
+   honest: no script escape hatches, no leftover report-only copy that could
+   contradict it, and the hashes in vercel.json are exactly the hashes of the
    final prerendered pages (run after `pnpm build`; skipped on a fresh checkout). */
 const root = process.cwd();
 const dist = join(root, "dist");
@@ -64,13 +64,13 @@ describe("inlineHashes", () => {
 });
 
 describe("vercel.json", () => {
-  it("sends the policy as report-only, and no enforcing CSP yet", async () => {
+  it("sends the policy as an enforcing header, with no report-only duplicate", async () => {
     const { CSP_HEADER } = await load();
     const cfg = JSON.parse(readFileSync(join(root, "vercel.json"), "utf8"));
     const keys = cfg.headers.flatMap((r: { headers: { key: string }[] }) => r.headers.map((h) => h.key));
-    expect(CSP_HEADER).toBe("Content-Security-Policy-Report-Only");
-    expect(keys).toContain("Content-Security-Policy-Report-Only");
-    expect(keys).not.toContain("Content-Security-Policy");
+    expect(CSP_HEADER).toBe("Content-Security-Policy");
+    expect(keys).toContain("Content-Security-Policy");
+    expect(keys).not.toContain("Content-Security-Policy-Report-Only");
   });
 });
 

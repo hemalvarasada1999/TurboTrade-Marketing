@@ -100,13 +100,16 @@ referrer host; AI assistants such as ChatGPT or Perplexity are reported as mediu
 allowlisted tokens. The app reads that cookie; it never writes it. PostHog and the Meta
 Pixel load only on approved hosts and after consent (`posthog.ts`, `metaPixel.ts`).
 
-## Content Security Policy (report-only)
+## Content Security Policy (enforced)
 
-`vercel.json` sends `Content-Security-Policy-Report-Only`. The page is static, so a
-per-request nonce is not possible; the policy uses SHA-256 hashes of the inline
-scripts and styles in the final generated HTML. Violations are only logged in the
-browser console (no third-party reporting service). It must not be switched to
-enforcing until the violations have been reviewed on a deployed preview.
+`vercel.json` sends `Content-Security-Policy`. The page is static, so a per-request
+nonce is not possible; the policy uses SHA-256 hashes of the inline scripts and
+styles in the final generated HTML. It was run report-only first and switched to
+enforcing after the production console showed no violations on the home, partner,
+contact and upcoming pages. If a new third-party origin or inline snippet is added,
+update `scripts/csp.mjs` first, or the browser will block it. The backend origin is read from `VITE_API_URL`; if it ever changes, update the `connect-src` entry in `vercel.json` too (the test fails until both agree). To roll back in an
+emergency, rename the header key in `vercel.json` to
+`Content-Security-Policy-Report-Only` (and update `src/lib/csp.test.ts`).
 
 - `scripts/csp.mjs` builds the policy from `dist/`; `pnpm build` warns, and
   `src/lib/csp.test.ts` fails, if the header in `vercel.json` has drifted.

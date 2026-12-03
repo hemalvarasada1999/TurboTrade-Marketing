@@ -1,4 +1,3 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Routes, Route, Navigate, useLocation } from "react-router";
 import Index from "./pages/Index";
 import NotFound from "./pages/NotFound";
@@ -16,8 +15,6 @@ import { lazy, Suspense, useEffect, type ReactNode } from "react";
    Radix tooltip or toast, and mounting them put roughly 90 kB of Radix and
    floating-ui in the entry chunk of every page. The partner form's confirmation
    toast mounts its own <Toaster /> in BrokerPartnerProgram. */
-const queryClient = new QueryClient();
-
 /* Routes the home page never needs are split out and fetched on the first visit
    to them: the legal copy (~120 kB of text), the broker partner page with its
    form, and the upcoming page. Each prerendered page preloads its own chunk
@@ -63,7 +60,7 @@ function ScrollToTopRouteReset() {
    server HTML and the first client render are the same markup. */
 const App = () => {
   return (
-    <QueryClientProvider client={queryClient}>
+    <>
           <ScrollToTopRouteReset />
           <ScrollToTopButton />
           <WhatsAppButton />
@@ -88,7 +85,7 @@ const App = () => {
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />
           </Routes>
-    </QueryClientProvider>
+    </>
   );
 };
 

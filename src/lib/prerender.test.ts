@@ -67,6 +67,14 @@ describe.skipIf(!built)("prerendered pages", () => {
     }
   });
 
+  it("preloads the opening illustration on the home page only", () => {
+    for (const { path } of pages) {
+      const html = readFileSync(join(dist, file(path)), "utf8");
+      const heroPreloads = html.match(/<link rel="preload" as="image"[^>]*>/g) ?? [];
+      expect(heroPreloads.length, path).toBe(path === "/" ? 2 : 0);
+    }
+  });
+
   it("does not ship the build manifest", () => {
     expect(existsSync(join(dist, ".vite"))).toBe(false);
   });

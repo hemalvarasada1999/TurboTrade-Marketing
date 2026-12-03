@@ -26,6 +26,16 @@
             "source": "/coming-soon",
             "destination": "/upcoming",
             "statusCode": 301
+        },
+        {
+            "source": "/auth",
+            "destination": "https://app.turbotrade.ai/auth/login",
+            "statusCode": 301
+        },
+        {
+            "source": "/auth/:path*",
+            "destination": "https://app.turbotrade.ai/auth/:path*",
+            "statusCode": 301
         }
     ],
     "headers": [
@@ -53,7 +63,7 @@
                     "value": "max-age=31536000; includeSubDomains"
                 },
                 {
-                    "key": "Content-Security-Policy-Report-Only",
+                    "key": "Content-Security-Policy",
                     "value": "default-src 'self'; script-src 'self' 'unsafe-hashes' 'sha256-MhtPZXr7+LpJUY5qtMutB+qWfQtMaPccfe7QXtCcEYc=' https://connect.facebook.net; style-src 'self' https://fonts.googleapis.com; style-src-elem 'self' https://fonts.googleapis.com 'sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=' 'sha256-Od9mHMH7x2G6QuoV3hsPkDCwIyqbg2DX3F5nLeCYQBc='; style-src-attr 'unsafe-inline'; img-src 'self' data: https://www.facebook.com; font-src 'self' https://fonts.gstatic.com; connect-src 'self' https://appapi.turbotrade.ai https://*.posthog.com https://www.facebook.com https://connect.facebook.net https://script.google.com https://script.googleusercontent.com; media-src 'self'; frame-src 'none'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'"
                 }
             ]
