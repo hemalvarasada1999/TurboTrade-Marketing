@@ -4,7 +4,14 @@ import path from "path";
 /* Unit and integration tests. All analytics goes through a mock transport;
    nothing here can reach PostHog. */
 export default defineConfig({
-  resolve: { alias: { "@": path.resolve(__dirname, "./src") } },
+  resolve: {
+    alias: {
+      "@": path.resolve(__dirname, "./src"),
+      /* Provided by scripts/strategySnapshot.mjs in a real build; tests see an
+         empty snapshot, i.e. the loading skeleton. */
+      "virtual:strategy-snapshot": path.resolve(__dirname, "./src/test/strategySnapshot.stub.ts"),
+    },
+  },
   test: {
     environment: "jsdom",
     include: ["src/**/*.test.{ts,tsx}"],

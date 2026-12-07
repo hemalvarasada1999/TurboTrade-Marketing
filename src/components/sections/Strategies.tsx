@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import snapshot from "virtual:strategy-snapshot";
 import { useStrategies } from "@/lib/useStrategies";
 import { APP_LOGIN_URL, APP_SIGNUP_URL } from "@/lib/brand";
 import {
@@ -165,6 +166,41 @@ function Row({ s }: { s: StrategyRow }) {
   );
 }
 
+/* While the live list loads, a strategy known at build time shows its name,
+   type and index (so the prerendered page and a slow first paint are not an
+   empty table) with only the numbers still loading. No margin or return is ever
+   taken from the build — see scripts/strategySnapshot.mjs. */
+function PendingRow({ s }: { s: { name: string; index: string; type: string } }) {
+  const meta = [s.type, s.index].filter(Boolean).join(" · ");
+  return (
+    <div className="st-row st-skel" role="row">
+      <span className="st-name" role="cell">
+        <span className="st-ic" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+            {ICONS[s.name] ?? FALLBACK_ICON}
+          </svg>
+        </span>
+        <span>
+          <b>{s.name}</b>
+          {meta && <span className="st-sub">{meta}</span>}
+        </span>
+      </span>
+      <span className="st-c st-chart" role="cell">
+        <span className="st-k">12M equity curve</span>
+        <LockedCurve />
+      </span>
+      <span className="st-c st-num" role="cell">
+        <span className="st-k">Required margin</span>
+        <span className="st-bone st-skel-c" style={{ width: 80 }} aria-label="Loading" />
+      </span>
+      <span className="st-c st-num st-ret" role="cell">
+        <span className="st-k">12M return</span>
+        <span className="st-bone st-skel-c" style={{ width: 90 }} aria-label="Loading" />
+      </span>
+    </div>
+  );
+}
+
 /* Placeholder rows hold the table's height while the list loads, so the page
    below does not jump when it arrives. */
 function SkeletonRow() {
@@ -225,7 +261,10 @@ export default function Strategies() {
             </span>
           </div>
 
-          {isPending && Array.from({ length: 6 }, (_, i) => <SkeletonRow key={i} />)}
+          {isPending &&
+            (snapshot.length > 0
+              ? snapshot.map((s) => <PendingRow key={s.id} s={s} />)
+              : Array.from({ length: 6 }, (_, i) => <SkeletonRow key={i} />))}
 
           {isError && (
             <div className="st-msg" role="row">

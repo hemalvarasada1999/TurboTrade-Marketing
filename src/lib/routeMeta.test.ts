@@ -25,6 +25,16 @@ describe("prerendered routes", () => {
     }
   });
 
+  /* A search snippet has room for ~110-160 characters; the short on-page
+     summaries are not written for it, so every indexable page needs a full one. */
+  it("gives every indexable page a descriptive, unique description of at least 100 characters", () => {
+    for (const r of ROUTE_META) {
+      expect(r.description.length, r.path).toBeGreaterThanOrEqual(100);
+    }
+    const descriptions = ROUTE_META.map((r) => r.description);
+    expect(new Set(descriptions).size).toBe(descriptions.length);
+  });
+
   it("keeps the 404 out of the index", () => {
     expect(NOT_FOUND_META.noindex).toBe(true);
   });

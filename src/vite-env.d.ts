@@ -19,9 +19,17 @@ interface ImportMetaEnv {
   readonly VITE_SOCIAL_TELEGRAM_URL: string;
   readonly VITE_SOCIAL_WHATSAPP_CHANNEL_URL: string;
   readonly VITE_WHATSAPP_NUMBER: string;
+  readonly VITE_API_URL: string;
   readonly VITE_APP_URL?: string;
   readonly VITE_WHATSAPP_MESSAGE?: string;
   /* Meta Pixel (src/lib/metaPixel.ts). Optional: unset means no Pixel. */
   readonly VITE_META_PIXEL_ID?: string;
   readonly VITE_META_PIXEL_HOSTS?: string;
+}
+
+/* Build-time list of strategy names (scripts/strategySnapshot.mjs): name, type
+   and index only, never a number. Empty when the API was unreachable. */
+declare module "virtual:strategy-snapshot" {
+  const rows: { id: number; name: string; index: string; type: string }[];
+  export default rows;
 }

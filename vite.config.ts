@@ -3,6 +3,7 @@ import react from "@vitejs/plugin-react-swc";
 import tailwindcss from "@tailwindcss/vite";
 import path from "path";
 import { describeBuild } from "./src/lib/posthogConfig";
+import { strategySnapshotPlugin } from "./scripts/strategySnapshot.mjs";
 
 /* Company and regulatory details shown on the legal pages, footer and contact
    page (src/lib/company.ts). A SEBI-registered site must never ship with one of
@@ -83,7 +84,7 @@ export default defineConfig(({ mode, command }) => {
         },
       },
     },
-    plugins: [react(), tailwindcss()],
+    plugins: [react(), tailwindcss(), strategySnapshotPlugin({ apiUrl: env.VITE_API_URL })],
     resolve: {
       alias: {
         "@": path.resolve(__dirname, "./src"),
